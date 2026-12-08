@@ -1,0 +1,31 @@
+name: Build NOCTRA
+on: workflow_dispatch
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Unpack
+        run: 7z x NOCTRA-source-small.zip -osrc -y
+      - name: Build game
+        working-directory: src/Minecraft-rust-main
+        run: cargo build --release -p horizon-client --bin horizon-client --bin horizon-ctl -p horizon-prepare --bin horizon-prepare
+      - name: Build launcher
+        working-directory: src/Minecraft-rust-main/launcher
+        run: cargo build --release
+      - name: Pack
+        run: |
+          mkdir -p dist/NOCTRA/game
+          cp src/Minecraft-rust-main/launcher/target/release/horizon-launcher.exe dist/NOCTRA/NOCTRA.exe
+          cp src/Minecraft-rust-main/target/release/horizon-client.exe src/Minecraft-rust-main/target/release/horizon-ctl.exe src/Minecraft-rust-main/target/release/horizon-prepare.exe dist/NOCTRA/game/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NOCTRA-windows-x64
+          path: dist/NOCTRA
